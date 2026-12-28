@@ -4,6 +4,7 @@
 # scripts/ci_simulations.py; both read them from here.
 version = 1
 family = "zx81"
+fes_ref = "9d80640cc44b0b2fda52e736f70f432e65b3a168"
 cores = ["fes.zx81"]
 # DE25 HDMI+PR shell personas this family supplies (paths from sources/misteross).
 hdmi_pr_personas = ["boards/de25nano/zx81/hdmi_pr_persona/persona_zx81.py"]
