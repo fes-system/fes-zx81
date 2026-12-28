@@ -1,0 +1,61 @@
+# The full BASIC checks of the open ZX81, TS1000 and ZX80 ROMs on the machine
+# RTL. Each takes over an hour, so they run once, when a change to the core or
+# its fes_ref lands on main, and not on pull requests.
+name: Open ROM simulations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cores/fes-zx81/**'
+      - 'scripts/build_zx81_openrom.py'
+      - 'fes/**'
+      - '!**/*.md'
+      - '.github/workflows/open-rom-simulations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    name: open ROM (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [sim-fes-zx81-openrom, sim-fes-zx80-openrom]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: family
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: fes-system/fes
+          ref: 47499ca4f0b3cc659a1ee844337fc3b2eb5d0c12
+          path: .fes-tools
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Assemble the family into fes at its fes_ref
+        run: python3 .fes-tools/scripts/native_core.py assemble --fes .fes-tools --repo family --commit "$(git -C family rev-parse HEAD)" --output .fes-assembled
+      - name: Simulation build dependencies
+        run: |
+          (sudo grep -rlZ 'packages\.microsoft\.com' /etc/apt/sources.list.d/ 2>/dev/null || true) | sudo xargs -0r rm -f
+          sudo apt-get update
+          sudo apt-get install -y autoconf bison flex g++ make help2man libfl-dev zlib1g-dev
+      - name: Cache the simulation compiler fes_ref pins
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ${{ runner.temp }}/fes-verilator
+          key: fes-verilator-ubuntu24-${{ runner.arch }}-${{ hashFiles('.fes-assembled/scripts/ci_verilator.sh') }}
+      - name: Select the simulation compiler fes_ref pins
+        run: |
+          bash .fes-assembled/scripts/ci_verilator.sh "$RUNNER_TEMP/fes-verilator" "$RUNNER_TEMP/fes-verilator-build"
+          echo "VERILATOR_ROOT=$RUNNER_TEMP/fes-verilator/share/verilator" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/fes-verilator/bin" >> "$GITHUB_PATH"
+      - name: Simulate
+        env:
+          TARGET: ${{ matrix.target }}
+        run: make -C .fes-assembled/sources/misteross "$TARGET"

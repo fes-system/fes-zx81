@@ -358,7 +358,7 @@ class BuildFesZx81OssTests(unittest.TestCase):
             result.stdout.strip(),
             f'python3 scripts/build_fes_zx81_oss.py --root "{ROOT}"',
         )
-        phony = (ROOT / "Makefile").read_text(encoding="utf-8")
+        phony = (ROOT / "cores/fes-zx81/core.mk").read_text(encoding="utf-8")
         self.assertRegex(phony, r"\.PHONY:.*\bbuild-fes-zx81\b")
 
     def test_oss_auth_uses_verified_shared_tools_directly(self) -> None:

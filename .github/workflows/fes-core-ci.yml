@@ -1,0 +1,19 @@
+# Assembles this family into fes at fes_ref and runs its smoke simulations and
+# Python tests (docs/native-core-repos.md in fes-system/fes).
+name: FES core CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# The workflow and its assembly tool come from this fes commit, not from the
+# core-workflows-v2 tag: that tag is older than advisory_recipes in fes/core.toml.
+jobs:
+  fes:
+    uses: fes-system/fes/.github/workflows/core-ci.yml@47499ca4f0b3cc659a1ee844337fc3b2eb5d0c12
+    with:
+      tools_ref: 47499ca4f0b3cc659a1ee844337fc3b2eb5d0c12

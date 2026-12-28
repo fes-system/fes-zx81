@@ -11,7 +11,7 @@ import tempfile
 import time
 import unittest
 
-from zx81_proof_runner import format_diagnostics, is_zombie_pid, run_proof_with_phase_budgets
+from tests.zx81_proof_runner import format_diagnostics, is_zombie_pid, run_proof_with_phase_budgets
 
 
 @contextmanager
