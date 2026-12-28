@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.verilator_waivers import path_env as verilator_path_env  # noqa: E402
-from zx81_proof_runner import format_diagnostics, run_proof_with_phase_budgets
+from tests.zx81_proof_runner import format_diagnostics, run_proof_with_phase_budgets
 
 
 def module(name, filename):
