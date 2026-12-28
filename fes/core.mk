@@ -276,6 +276,7 @@ sim-fes-zx81-session:
 	$(require_local_sim)
 	$(PYTHON) scripts/sim_fes_zx81_session.py --verilator "$(VERILATOR)"
 
+.PHONY: build-fes-zx81 build-fes-zx81-quartus toolchain-fes-zx81
 build-fes-zx81-quartus:
 	$(PYTHON) scripts/build_fes_zx81_quartus.py --root "$(CURDIR)"$(if $(strip $(CACHE_ROOT)), --cache-root "$(CACHE_ROOT)",)
 
