@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: fes-system/fes
-          ref: core-workflows-v3
+          ref: 47499ca4f0b3cc659a1ee844337fc3b2eb5d0c12
           path: .fes-tools
           fetch-depth: 0
           persist-credentials: false
