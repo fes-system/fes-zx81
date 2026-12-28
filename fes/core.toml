@@ -1,7 +1,5 @@
 # The ZX81 family's contract with fes (ADR 0013, docs/native-core-repos.md).
-# In-tree until fes-system/fes-zx81 exists, so it has no fes_ref. Its recipes
-# left config/core-recipes.toml and its simulations left
-# scripts/ci_simulations.py; both read them from here.
+# fes builds this repository on the fes commit named by fes_ref.
 version = 1
 family = "zx81"
 fes_ref = "9d80640cc44b0b2fda52e736f70f432e65b3a168"
