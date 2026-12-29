@@ -288,12 +288,21 @@ int main(int argc, char** argv) {
     board.ok(0x02, 0, 1, "release");
     board.ok(0x13, 0, 1, "display configure");
     board.ok(0x14, 0, 1, "display enable");
-    require(board.ok(0x14, 1, 1, "cpu-hdmi on") == 1u, "cpu-hdmi arg 1 failed");
-    require(!board.root.fes_de25_zx81_min_standard__DOT__crop_960_sys, "crop_960 unexpectedly set for arg=1");
-    require(board.ok(0x14, 1, 3, "cpu-hdmi crop") == 3u, "cpu-hdmi arg 3 failed");
-    board.run_sys(4);
-    require(board.root.fes_de25_zx81_min_standard__DOT__crop_960_sys, "crop_960 did not assert for arg=3");
+    // The runtime moves between 7 (cropped picture) and 3 (surround or menu shown) while a
+    // game runs, so only bit 2 may crop, and 3 must bring the full width back.
+    const struct { uint16_t argument; bool crop; } takeovers[] = {
+        {1, false}, {3, false}, {5, true}, {7, true}, {3, false}, {7, true}, {1, false}};
+    for (const auto& takeover : takeovers) {
+        const std::string name = "cpu-hdmi arg " + std::to_string(takeover.argument);
+        require(board.ok(0x14, 1, takeover.argument, name.c_str()) == takeover.argument, name + " failed");
+        board.run_sys(4);
+        require(bool(board.root.fes_de25_zx81_min_standard__DOT__crop_960_sys) == takeover.crop,
+                name + (takeover.crop ? " did not crop" : " cropped"));
+    }
+    require(board.ok(0x14, 1, 7, "cpu-hdmi crop") == 7u, "cpu-hdmi arg 7 failed");
     require(board.ok(0x14, 1, 0, "cpu-hdmi off") == 0u, "cpu-hdmi arg 0 failed");
+    board.run_sys(4);
+    require(!board.root.fes_de25_zx81_min_standard__DOT__crop_960_sys, "crop_960 stayed set after release");
     board.refused(0x14, 1, 2, 3, "invalid cpu-hdmi argument 2");
 
     // Boot openrom into FVI1 (328x270) raw-frame capture.

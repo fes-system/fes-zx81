@@ -59,12 +59,16 @@ decision: add what changed and why to the history below.
 # Option 2 (minimal scanout + CPU-HDMI FVI1 capture) ZX81-family profile: same
 # audio serializer, stock audio PLL, and constant-0 PCM without the legacy
 # expansion socket or dual-720p scanout.
+# The 960-column crop decode fix (2026-12-29) changes which bit of the CPU-HDMI
+# control word the wrapper registers as cpu_hdmi_crop_960 (bit 2, not bit 1) and
+# the comment above it. The audio RTL/SDC payloads, clocks, reset, PCM and audio
+# wiring are unchanged; each new fit still needs its own fitted clock/path review.
 SOURCES = {
     'boards/de25nano/zx81/hps/fes_de25_audio.v': '9f2d1436b75ef1fe489a55ea4139b2f5dcd922072528b6f68d344d851cca6f33',
     'cores/fes-common/rtl/fes_audio_output.v': 'e686a035484907d1690d7e0cd8e91d6ace86146b38bf4d85d4f500690ddfb0dd',
     'cores/fes-common/rtl/fes_audio_i2s.v': '14c24da8c166a623c41bc0ae57fc26c345ed6c419f825f2ba1f4f5057c4435f4',
     'boards/de25nano/zx81/rtl/fes_zx81_min_core.v': 'eaa5daf1fe862a2726191934d71a1eec99df141c737119e674c11fee0ae3b3b1',
-    'boards/de25nano/zx81/hps/fes_de25_zx81_min_standard.v': '589b3f93821bc439717065238919762cbf28af5bedb137ec795e8fbdde588d7d',
+    'boards/de25nano/zx81/hps/fes_de25_zx81_min_standard.v': '383b76b40d10922409928b589c4fe9e137429ef1a05dd438abf4e90f2de5ca57',
     'boards/de25nano/zx81/hps/fes_de25_zx81_min_standard_hw.tcl': '61f17f12daeb9f01f77d59476a0badd7a1bccabb542a75f7b91c99b2d59fcdc3',
     'boards/de25nano/zx81/hps/standard-min-clocks.sdc': '7b6f64db6de79aabf8f7801077f45707458d945c1fcf4547caaec02500c54c41',
     'boards/de25nano/zx81/hps/min_build.py': 'bdc2c748f4110dc020ad98825c126f579eb738da8b535472babfa7b0a881dc19',
