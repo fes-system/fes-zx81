@@ -99,7 +99,7 @@ class Zx81ProductionIdentityTests(identity_tests.ProductionIdentityTests):
 class Zx81PersonaTests(unittest.TestCase):
     def test_persona_roots_cover_the_files_its_staging_copies(self):
         roots = shell.persona_source_roots('zx81')
-        for path in ('boards/de25nano/pc386/derive.py',
+        for path in ('boards/de25nano/machine/window_guard.py',
                      'boards/de25nano/producers/build_zx81_package.py',
                      'boards/de25nano/zx81/rtl/fes_zx81_min_core.v',
                      'boards/de25nano/zx81/rtl/fes_zx81_raw_capture.v',

@@ -48,6 +48,10 @@ def capture() -> tuple[dict, dict[str, bytes]]:
     files = recipe.capture()
     paths = [BOARD / name for name in ("sim.py", "client_proof.py", "computer_sim.hpp", "computer_tb.cpp")]
     paths += list((BOARD / "cosim").glob("*"))
+    # sim.py lints with fes's waiver files; the frozen copy must not reach the live tree for them.
+    misteross = ROOT / "sources/misteross"
+    paths += [misteross / "scripts/verilator_waivers.py", misteross / "sim/verilator-5054.vlt",
+              *sorted(misteross.glob("cores/fes-*/sim/verilator-5054.vlt"))]
     runtime = ROOT / "sources/libmister-runtime"
     paths += list((runtime / "src/native").rglob("*.hpp"))
     paths += [runtime / "src/native/de25_computer.cpp", runtime / "include/libmister-runtime/runtime.h"]

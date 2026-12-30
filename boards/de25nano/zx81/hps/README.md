@@ -1,7 +1,7 @@
 # HPS-controlled DE25 ZX81 diagnostic
 
-This Quartus Pro 26.3 lane adds a ZX81 computer endpoint to the locked Terasic
-SCS GHRD. The lightweight HPS bridge can issue the existing `fes.computer`
+This computer adds a ZX81 endpoint to the DE25 HPS system (first built on
+Terasic's SCS GHRD). The lightweight HPS bridge can issue the existing `fes.computer`
 keyboard, execution and CRC-checked tape commands. The real NMOS Z80, 16 KiB
 RAM and BASIC ROM drive the board-local 720p renderer. Audio, SAVE, expansion,
 gamepads and the session-display plane are disabled.
@@ -69,24 +69,12 @@ Run here:
 make test
 make sim
 make video-sim  # focused frame ownership/clock/reset checks
-make project VENDOR_ARCHIVE=/absolute/DE25-Nano_revB_v.1.0.0_ResourcePackage.zip
-make build QUARTUS_ROOTDIR=/absolute/altera_pro/26.3 \
-  VENDOR_ARCHIVE=/absolute/DE25-Nano_revB_v.1.0.0_ResourcePackage.zip
 ```
 
-`project` permits inspection of local edits. Generation/build require clean
-committed source and use a frozen source copy with the locked vendor ZIP.
-`OUTPUT=/new/private/path` selects a fresh output; existing outputs are refused.
-Builds use two CPU workers and never program hardware or flash. The diagnostic
-SOF is `hps/project/output_files/golden_top.sof` under that output. Source,
-vendor, generated clocks/handoff, tool and artifact identities are retained.
-The build ID is a source/vendor/recipe fingerprint, not a sealed package ID.
-
-JTAG loading requires a complete SOF with the preserved Terasic SPL. After an
-HPS cold reset, FPGA-first JTAG cannot redeliver that loader automatically;
-reload the exact complete SOF as documented in the
-[cold-reset investigation](../../../../../../docs/validation/2026-10-30-de25-reboot/README.md).
-This starts a new FPGA/client epoch and does not admit warm reset or HPS DMA.
+The Quartus project for this computer was built by `build.py` from Terasic's
+GHRD files. That builder was removed when the family moved to fes's own DE25
+board files; the shipped computer is the standard build in `min_build.py`.
+The simulations and the client proof here still run this computer's RTL.
 
 The endpoint sits at peripheral-relative offset `0x10300`, span 32 bytes.
 The existing fabric JTAG master also reaches the peripheral bridge at

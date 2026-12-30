@@ -1,9 +1,7 @@
-"""Focused source, PLL and generated-topology guards for the HPS ZX81 lane."""
+"""Source and RTL guards for the HPS ZX81 computer and its standard build."""
 import hashlib
 import importlib.util
-import io
 import json
-from contextlib import redirect_stderr
 from pathlib import Path
 import re
 import tempfile
@@ -102,13 +100,6 @@ class HpsZX81BuildTests(unittest.TestCase):
         definition = sources[B.BOARD + "zx81/hps/fes_de25_computer_hw.tcl"].decode()
         self.assertIn("add_fileset_file video.v VERILOG PATH video.v", definition)
         self.assertNotIn("zx81_video_720p_de25", definition)
-
-    def test_patch_anchor_must_exist_exactly_once(self):
-        self.assertEqual(B.replace_once("before ANCHOR after", "ANCHOR", "replacement"),
-                         "before replacement after")
-        for source in ("missing", "ANCHOR duplicate ANCHOR"):
-            with self.subTest(source=source), self.assertRaisesRegex(ValueError, "patch target changed"):
-                B.replace_once(source, "ANCHOR", "replacement")
 
     def test_capture_contains_current_mailbox_machine_hid_tape_and_generated_consumers(self):
         sources = B.capture()
@@ -290,17 +281,6 @@ class HpsZX81BuildTests(unittest.TestCase):
         self.assertEqual(len(calls), len(sources))
         self.assertNotEqual(captured[target], (B.ROOT / target).read_bytes())
 
-    def test_dirty_generation_and_build_refuse_before_preparation_or_tools(self):
-        dirty = {"base_revision": "b" * 40, "source_classification": "working-copy-diagnostic"}
-        for action in ("generate", "build"):
-            with self.subTest(action=action), mock.patch.object(B, "identity", return_value=dirty), \
-                    mock.patch.object(B, "prepare") as prepare, redirect_stderr(io.StringIO()) as error:
-                with self.assertRaises(SystemExit) as caught:
-                    B.main([action, "--vendor-archive", str(self.root / "missing.zip")])
-                self.assertEqual(caught.exception.code, 1)
-                self.assertIn("requires clean committed source", error.getvalue())
-                prepare.assert_not_called()
-
     def linux_fixture(self, order="HPS FIRST"):
         directory = self.root / "hps"
         project = directory / "project"
@@ -315,60 +295,6 @@ class HpsZX81BuildTests(unittest.TestCase):
         artifact = project / "fixture.sof"
         artifact.write_bytes(b"synthetic-not-a-bitstream")
         return directory, project, artifact
-
-    def test_linux_packaging_refuses_fpga_first_before_tools(self):
-        _, _, artifact = self.linux_fixture("AFTER INIT_DONE")
-        with mock.patch.object(HPS, "run_logged") as run:
-            with self.assertRaisesRegex(ValueError, "requires captured HPS-first"):
-                B.package_hps_first(self.root, HPS, Path("/tool/quartus_sh"), artifact)
-            run.assert_not_called()
-
-    def test_linux_packaging_checks_project_mode_before_tools(self):
-        _, project, artifact = self.linux_fixture()
-        with (project / "golden_top.qsf").open("a") as stream:
-            stream.write('set_global_assignment -name HPS_INITIALIZATION "AFTER INIT_DONE"\n')
-        with mock.patch.object(HPS, "run_logged") as run:
-            with self.assertRaisesRegex(ValueError, "assignment differs"):
-                B.package_hps_first(self.root, HPS, Path("/tool/quartus_sh"), artifact)
-            run.assert_not_called()
-
-    def test_linux_packaging_refuses_stale_phase_artifacts_before_tools(self):
-        directory, _, artifact = self.linux_fixture()
-        (directory / "linux-boot.core.rbf").write_bytes(b"stale-not-a-bitstream")
-        with mock.patch.object(HPS, "run_logged") as run:
-            with self.assertRaisesRegex(ValueError, "output already exists"):
-                B.package_hps_first(self.root, HPS, Path("/tool/quartus_sh"), artifact)
-            run.assert_not_called()
-
-    def test_linux_packaging_binds_phase_artifacts_without_programmer(self):
-        directory, project, artifact = self.linux_fixture()
-        calls = []
-        def run(argv, cwd, log):
-            self.assertEqual(Path(argv[0]).name, "quartus_pfg")
-            self.assertEqual(cwd, project)
-            calls.append(list(map(str, argv)))
-            if len(calls) == 1:
-                Path(argv[3]).write_bytes(b"synthetic-complete")
-            else:
-                self.assertIn("hps=on", argv)
-                (directory / "linux-boot.hps.jic").write_bytes(b"synthetic-phase1")
-                (directory / "linux-boot.core.rbf").write_bytes(b"synthetic-phase2")
-        with mock.patch.object(HPS, "run_logged", side_effect=run):
-            B.package_hps_first(self.root, HPS, Path("/tool/quartus_sh"), artifact)
-        receipt = json.loads((directory / "linux-programming.json").read_text())
-        self.assertEqual(len(calls), 2)
-        self.assertEqual(receipt["hardware_programming"], "not-performed")
-        self.assertFalse(receipt["production_admission"])
-        for name, item in receipt["artifacts"].items():
-            self.assertEqual(item["sha256"], HPS.digest(directory / name))
-        self.assertEqual(len(receipt["artifacts"]), 3)
-
-    def test_linux_packaging_does_not_publish_missing_split_outputs(self):
-        directory, _, artifact = self.linux_fixture()
-        with mock.patch.object(HPS, "run_logged"):
-            with self.assertRaisesRegex(ValueError, "missing regular nonempty"):
-                B.package_hps_first(self.root, HPS, Path("/tool/quartus_sh"), artifact)
-        self.assertFalse((directory / "linux-programming.json").exists())
 
     def pll(self, name="pixel", rate=74250000, m=297, n=5, c=40):
         folder = self.root / name
@@ -386,48 +312,6 @@ class HpsZX81BuildTests(unittest.TestCase):
         hdl.write_text("\n".join(f".{key}({value})" for key, value in parameters.items()) +
                        f"\n.out_clk_0_freq(36'd{rate})\n")
         return folder, xml, hdl
-
-    def test_generated_100_and_74_25_mhz_plls_bind_actual_dividers_and_bytes(self):
-        for name, rate, m, n, c in (("system", 100000000, 20, 1, 10), ("pixel", 74250000, 297, 5, 40)):
-            with self.subTest(name=name):
-                folder, xml, hdl = self.pll(name, rate, m, n, c)
-                result = B.pll_review(folder, rate)
-                self.assertEqual(result["clock_hz"], rate)
-                self.assertEqual(result["counters"]["fb_clk_m_div"], m)
-                self.assertEqual(result["xml_sha256"], hashlib.sha256(xml.read_bytes()).hexdigest())
-                self.assertEqual(result["hdl_sha256"], hashlib.sha256(hdl.read_bytes()).hexdigest())
-                hdl.write_text(hdl.read_text() + "// changed producer bytes\n")
-                self.assertNotEqual(B.pll_review(folder, rate)["hdl_sha256"], result["hdl_sha256"])
-
-    def test_generated_pll_rejects_rounded_missing_duplicate_or_fractional_contracts(self):
-        folder, xml, hdl = self.pll()
-        original_xml, original_hdl = xml.read_text(), hdl.read_text()
-        corruptions = (
-            ("rate", lambda: xml.write_text(original_xml.replace("74250000", "74249999")), "PLL rate differs"),
-            ("missing rate", lambda: xml.write_text("<system/>"), "PLL rate differs"),
-            ("phase", lambda: xml.write_text(original_xml.replace('phase_shift0" value="0"', 'phase_shift0" value="1"')), "phase/duty differs"),
-            ("duty", lambda: xml.write_text(original_xml.replace('duty_cycle0" value="50"', 'duty_cycle0" value="49.5"')), "phase/duty differs"),
-            ("missing phase", lambda: xml.write_text(original_xml.replace('<parameter name="gui_actual_phase_shift0" value="0"/>', '')), "phase/duty differs"),
-            ("rounded atom", lambda: hdl.write_text(original_hdl.replace("m_div(297)", "m_div(296)")), "silently rounded"),
-            ("missing counter", lambda: hdl.write_text(original_hdl.replace(".ref_clk_n_div(5)", "")), "counter contract changed"),
-            ("zero counter", lambda: hdl.write_text(original_hdl.replace("c_div(40)", "c_div(0)")), "counter contract changed"),
-            ("duplicate counter", lambda: hdl.write_text(original_hdl + ".fb_clk_m_div(297)\n"), "counter contract changed"),
-            ("fraction", lambda: hdl.write_text(original_hdl.replace("fractional_div_num(1)", "fractional_div_num(2)")), "fractional PLL"),
-            ("wrong frequency metadata", lambda: hdl.write_text(original_hdl.replace("36'd74250000", "36'd74249999")), "frequency metadata differs"),
-            ("missing frequency metadata", lambda: hdl.write_text(original_hdl.replace(".out_clk_0_freq(36'd74250000)", "")), "frequency metadata differs"),
-        )
-        for label, change, message in corruptions:
-            xml.write_text(original_xml)
-            hdl.write_text(original_hdl)
-            with self.subTest(label=label):
-                change()
-                with self.assertRaisesRegex(ValueError, message):
-                    B.pll_review(folder, 74250000)
-        xml.write_text(original_xml)
-        hdl.write_text(original_hdl)
-        hdl.with_name("another.v").write_text(original_hdl)
-        with self.assertRaisesRegex(ValueError, "atom changed"):
-            B.pll_review(folder, 74250000)
 
     def sopc(self):
         project = self.root / "project"
@@ -481,79 +365,6 @@ class HpsZX81BuildTests(unittest.TestCase):
             ET.SubElement(item, "value").text = value
         ET.ElementTree(root).write(handoff)
         return project, handoff, root
-
-    def test_generated_computer_route_and_inherited_slave_map_are_checked(self):
-        project, _, _ = self.sopc()
-        result = B.verify_computer(project, HPS)
-        self.assertEqual(result["clock_hz"], 100000000)
-        self.assertEqual(result["pixel_hz"], 74250000)
-        self.assertEqual(result["physical_mmio"], "not-established")
-        computer = next(row for row in result["peripheral_slave_map"] if row["name"].endswith("fes_computer.avs"))
-        self.assertEqual((computer["base"], computer["span"]), (0x10300, 32))
-        self.assertEqual(result["jtag_computer_base"], 0x110300)
-
-    def test_generated_computer_missing_routes_wrong_clock_base_or_overlapping_slave_fail(self):
-        for index in range(4):
-            project, handoff, root = self.sopc()
-            root.remove(root.findall("connection")[index])
-            ET.ElementTree(root).write(handoff)
-            with self.subTest(missing_route=index), self.assertRaisesRegex(ValueError, "route differs"):
-                B.verify_computer(project, HPS)
-        for route, field, value, message in ((0, "baseAddress", "0x10304", "base differs"),
-                (1, "clockRateSysInfo", "99999999", "system clock differs"),
-                (3, "clockRateSysInfo", "74249999", "pixel clock differs")):
-            project, handoff, root = self.sopc()
-            root.findall("connection")[route].find("parameter[@name='" + field + "']/value").text = value
-            ET.ElementTree(root).write(handoff)
-            with self.subTest(field=field, route=route), self.assertRaisesRegex(ValueError, message):
-                B.verify_computer(project, HPS)
-        project, handoff, root = self.sopc()
-        data = root.findall("connection")[4].find("parameter/value")
-        mapping = ET.fromstring(data.text)
-        ET.SubElement(mapping, "slave", {"name": "unexpected.alias", "start": "0x10310", "end": "0x10330"})
-        data.text = ET.tostring(mapping, encoding="unicode")
-        ET.ElementTree(root).write(handoff)
-        with self.assertRaisesRegex(ValueError, "overlapping peripheral"):
-            B.verify_computer(project, HPS)
-
-    def test_generated_computer_version_and_native_response_ports_are_required(self):
-        project, handoff, root = self.sopc()
-        root.find("module").set("version", "1.0")
-        ET.ElementTree(root).write(handoff)
-        with self.assertRaisesRegex(ValueError, "endpoint/version"):
-            B.verify_computer(project, HPS)
-        for role, mutation in (("address", "narrow"), ("writeresponsevalid", "missing"), ("response", "narrow")):
-            project, handoff, root = self.sopc()
-            data = root.find("module/parameter/value")
-            definition = ET.fromstring(data.text)
-            ports = definition.find("boundary/interfaces/interface/ports")
-            port = next(p for p in ports if p.findtext("role") == role)
-            if mutation == "missing":
-                ports.remove(port)
-            else:
-                port.find("width").text = "1"
-            data.text = ET.tostring(definition, encoding="unicode")
-            ET.ElementTree(root).write(handoff)
-            with self.subTest(role=role), self.assertRaisesRegex(ValueError, "width/response interface differs"):
-                B.verify_computer(project, HPS)
-
-    def test_jtag_control_route_is_required_and_its_actual_window_is_checked(self):
-        for mutation, message in (("missing", "JTAG control bridge"), ("base", "JTAG control bridge"),
-                                  ("span", "JTAG computer slave")):
-            project, handoff, root = self.sopc()
-            route = root.findall("connection")[-1]
-            if mutation == "missing":
-                root.remove(route)
-            elif mutation == "base":
-                route.find("parameter[@name='baseAddress']/value").text = "0x0"
-            else:
-                data = route.find("parameter[@name='addressMapSysInfo']/value")
-                mapping = ET.fromstring(data.text)
-                next(s for s in mapping if s.get("name").endswith("fes_computer.avs")).set("end", "0x110310")
-                data.text = ET.tostring(mapping, encoding="unicode")
-            ET.ElementTree(root).write(handoff)
-            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, message):
-                B.verify_computer(project, HPS)
 
     def test_min_build_component_and_board_guards(self):
         sources = MB.capture_standard_board()

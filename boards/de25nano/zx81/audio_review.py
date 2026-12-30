@@ -68,7 +68,7 @@ SOURCES = {
     'cores/fes-common/rtl/fes_audio_output.v': 'e686a035484907d1690d7e0cd8e91d6ace86146b38bf4d85d4f500690ddfb0dd',
     'cores/fes-common/rtl/fes_audio_i2s.v': '14c24da8c166a623c41bc0ae57fc26c345ed6c419f825f2ba1f4f5057c4435f4',
     'boards/de25nano/zx81/rtl/fes_zx81_min_core.v': 'eaa5daf1fe862a2726191934d71a1eec99df141c737119e674c11fee0ae3b3b1',
-    'boards/de25nano/zx81/hps/fes_de25_zx81_min_standard.v': '383b76b40d10922409928b589c4fe9e137429ef1a05dd438abf4e90f2de5ca57',
+    'boards/de25nano/zx81/hps/fes_de25_zx81_min_standard.v': 'ba7b5ab15be769e0bc7d448403a554ad25a3fa177c9b47b895f2dc9187f4df4c',
     'boards/de25nano/zx81/hps/fes_de25_zx81_min_standard_hw.tcl': '61f17f12daeb9f01f77d59476a0badd7a1bccabb542a75f7b91c99b2d59fcdc3',
     'boards/de25nano/zx81/hps/standard-min-clocks.sdc': '7b6f64db6de79aabf8f7801077f45707458d945c1fcf4547caaec02500c54c41',
     'boards/de25nano/zx81/hps/min_build.py': 'bdc2c748f4110dc020ad98825c126f579eb738da8b535472babfa7b0a881dc19',
