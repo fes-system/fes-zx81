@@ -1,12 +1,8 @@
 PYTHON ?= python3
-QUARTUS_ROOTDIR ?=
-VENDOR_ARCHIVE ?=
 OUTPUT ?=
 CLIENT_PROOF_ARGS ?=
 
-.PHONY: project generate build sim test client-proof video-sim
-project generate build:
-	$(PYTHON) build.py $@ --quartus-root "$(QUARTUS_ROOTDIR)" --vendor-archive "$(VENDOR_ARCHIVE)" $(if $(OUTPUT),--output "$(OUTPUT)")
+.PHONY: sim test client-proof video-sim
 sim:
 	$(PYTHON) video_sim.py
 	$(PYTHON) sim.py

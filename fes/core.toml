@@ -2,7 +2,7 @@
 # fes builds this repository on the fes commit named by fes_ref.
 version = 1
 family = "zx81"
-fes_ref = "47499ca4f0b3cc659a1ee844337fc3b2eb5d0c12"
+fes_ref = "13753df3084b97cf46ef926c9b87fb66625c1516"
 cores = ["fes.zx81"]
 # DE25 HDMI+PR shell personas this family supplies (paths from sources/misteross).
 hdmi_pr_personas = ["boards/de25nano/zx81/hdmi_pr_persona/persona_zx81.py"]

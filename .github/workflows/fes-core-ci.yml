@@ -14,6 +14,6 @@ permissions:
 # core-workflows-v2 tag: that tag is older than advisory_recipes in fes/core.toml.
 jobs:
   fes:
-    uses: fes-system/fes/.github/workflows/core-ci.yml@47499ca4f0b3cc659a1ee844337fc3b2eb5d0c12
+    uses: fes-system/fes/.github/workflows/core-ci.yml@13753df3084b97cf46ef926c9b87fb66625c1516
     with:
       tools_ref: 47499ca4f0b3cc659a1ee844337fc3b2eb5d0c12

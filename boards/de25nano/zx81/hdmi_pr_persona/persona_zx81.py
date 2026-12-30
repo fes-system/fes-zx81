@@ -45,7 +45,7 @@ def source_roots() -> set[str]:
     roots.update(_common.repo_rel(path) for path in zx81_firmware.INPUTS)
     roots.update((
         zx81_pkg.RECIPE,
-        "boards/de25nano/pc386/derive.py",
+        "boards/de25nano/machine/window_guard.py",
         "boards/de25nano/zx81/rtl/fes_zx81_min_core.v",
         "boards/de25nano/zx81/rtl/fes_zx81_raw_capture.v",
         "boards/de25nano/shared-rtl/fes_de25_raw_capture_dyn.v",
@@ -90,8 +90,8 @@ def stage_sources(project: Path, output: Path) -> str:
     ):
         shutil.copyfile(rel, dst / rel.name)
 
-    pc386_derive = load(BOARD / "pc386/derive.py", "explore_pc386_derive")
-    guard_derived, _ = pc386_derive.retarget_window_guard(
+    window = load(BOARD / "machine/window_guard.py", "explore_window_guard")
+    guard_derived, _ = window.retarget_window_guard(
         (ROOT / "sources/misteross/cores/fes-common/rtl/fes_hps_ddr_guard.v").read_bytes()
     )
     (dst / "fes_hps_ddr_guard.v").write_bytes(guard_derived)

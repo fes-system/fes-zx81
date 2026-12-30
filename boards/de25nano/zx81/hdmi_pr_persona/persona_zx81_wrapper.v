@@ -118,6 +118,8 @@ module hdmi_pr_realcore_slot_zx81 (
         .frame_height(cap_frame_height),
         .frame_beats(cap_frame_beats),
         .frame_meta(cap_frame_meta),
+        .frame_interlaced(1'b0),
+        .frame_field(1'b0),
         .active_meta(),
         .pal_beat(cap_pal_beat),
         .pal_data(cap_pal_data),
