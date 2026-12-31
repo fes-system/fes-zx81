@@ -455,6 +455,19 @@ def _verify_direct_window_managed_fabric_and_dma(directory, hps, inputs):
     }
 
 
+# Board-top fragments that carry the HPS window reset, spelled as fes's
+# golden_top.v and machine/board.py connect_window_reset write them.
+WINDOW_RESET_TOP_FRAGMENTS = (
+    machine_board.WINDOW_RESET_SOURCE,
+    ".h2f_reset_reset (hps_reset),",
+    ".ninit_done (fabric_reset_requested)",
+    ".reset_reset_n (top_reset_n),",
+    ".fes_scanout_reset_reset_n (scanout_reset_n)",
+    ".system_clk(system_clk_100_internal), .top_reset_n(top_reset_n)",
+    ".pixel_clk(scanout_pixel_clk), .scanout_reset_n(scanout_reset_n)",
+)
+
+
 def _verify_option2_window_reset(project, modules, connections):
     for module in ("subsys_hps", "subsys_hps.agilex_hps"):
         interfaces = modules[module].findall("interface[@name='h2f_reset'][@kind='reset_source']")
@@ -467,15 +480,7 @@ def _verify_option2_window_reset(project, modules, connections):
     if len(re.findall(r"\.h2f_reset_reset\s*\(h2f_reset_reset\)", generated)) != 1:
         raise ValueError("generated parent does not pass the HPS reset through")
     top = (project / "golden_top.v").read_text()
-    if any(top.count(fragment) != 1 for fragment in (
-        machine_board.WINDOW_RESET_SOURCE,
-        ".h2f_reset_reset                           (hps_reset),",
-        ".ninit_done (fabric_reset_requested)",
-        ".reset_reset_n                             (top_reset_n),",
-        ".fes_scanout_reset_reset_n (scanout_reset_n)",
-        ".system_clk(system_clk_100_internal), .top_reset_n(top_reset_n)",
-        ".pixel_clk(scanout_pixel_clk), .scanout_reset_n(scanout_reset_n)",
-    )):
+    if any(top.count(fragment) != 1 for fragment in WINDOW_RESET_TOP_FRAGMENTS):
         raise ValueError("window reset is disconnected from the generated board top")
     scanout_board = (project / "fes_mailbox/fes_de25_scanout_board.v").read_text()
     if ("always @(posedge system_clk or negedge top_reset_n)" not in scanout_board or

@@ -366,6 +366,11 @@ class HpsZX81BuildTests(unittest.TestCase):
         ET.ElementTree(root).write(handoff)
         return project, handoff, root
 
+    def test_window_reset_guard_matches_the_board_top_fes_writes(self):
+        top = MB.machine_board.connect_window_reset((HERE.parents[1] / "hps/golden_top.v").read_text())
+        for fragment in MB.WINDOW_RESET_TOP_FRAGMENTS[:4]:
+            self.assertEqual(top.count(fragment), 1, fragment)
+
     def test_min_build_component_and_board_guards(self):
         sources = MB.capture_standard_board()
         for required in (
